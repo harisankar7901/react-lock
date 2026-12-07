@@ -1,3 +1,4 @@
+import {performanceHolidayDays, zeroDataDays} from './performanceHolidays.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import api from '../api/api.js';
 import './TotalData.css';
@@ -21,14 +22,18 @@ export default function TotalData({ onClose }) {
     setLoading(true); setError(''); setRows([]);
     Promise.all([
       api.get('devices', { params: { reportView: true }, signal: controller.signal }),
-      api.get('devices/reports/zip-enrolment-summary', { params: query, signal: controller.signal })
-    ]).then(([devices, summary]) => {
+      api.get('devices/reports/zip-enrolment-summary', { params: query, signal: controller.signal }),
+      api.get('devices/reports/performance-holidays', { params: query, signal: controller.signal })
+    ]).then(([devices, summary, absence]) => {
       if (controller.signal.aborted) return;
+      const leaves = performanceHolidayDays(absence.data?.leaves || [], query.fromDate, query.toDate, true);
+      const issues = performanceHolidayDays(absence.data?.softwareIssues || [], query.fromDate, query.toDate, true);
+      const zero = zeroDataDays(absence.data?.zeroData || [], query.fromDate, query.toDate);
       const operators = new Map();
       for (const device of devices.data?.data || []) {
         const id = String(device.operatorId || '').trim();
         if (!id || device.isActive === false || device.replacedByDeviceId || operators.has(id)) continue;
-        operators.set(id, { id, name: device.operatorName || id, manager: device.distCoordinatorName || '—', newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, collection: 0 });
+        operators.set(id, { leaves: leaves.get(id)?.size || 0, softwareIssueDays: issues.get(id)?.size || 0, zeroData: zero.get(id)?.size || 0, id, name: device.operatorName || id, manager: device.distCoordinatorName || '—', newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, collection: 0 });
       }
       for (const record of summary.data?.data || []) {
         const row = operators.get(String(record.operatorId || '').trim());
@@ -56,7 +61,7 @@ export default function TotalData({ onClose }) {
     const term = operatorSearch.trim().toLowerCase();
     return rows.filter(row => (!manager || row.manager === manager) && (!term || row.name.toLowerCase().includes(term) || row.id.toLowerCase().includes(term)));
   }, [rows, manager, operatorSearch]);
-  const totals = useMemo(() => filteredRows.reduce((sum, row) => ({ newCount: sum.newCount + row.newCount, mandatoryFree: sum.mandatoryFree + row.mandatoryFree, biometric: sum.biometric + row.biometric, demography: sum.demography + row.demography, total: sum.total + row.total, collection: sum.collection + row.collection }), { newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, collection: 0 }), [filteredRows]);
+  const totals = useMemo(() => filteredRows.reduce((sum, row) => ({ leaves: sum.leaves + row.leaves, softwareIssueDays: sum.softwareIssueDays + row.softwareIssueDays, zeroData: sum.zeroData + row.zeroData, newCount: sum.newCount + row.newCount, mandatoryFree: sum.mandatoryFree + row.mandatoryFree, biometric: sum.biometric + row.biometric, demography: sum.demography + row.demography, total: sum.total + row.total, collection: sum.collection + row.collection }), { leaves: 0, softwareIssueDays: 0, zeroData: 0, newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, collection: 0 }), [filteredRows]);
   const downloadExcel = async () => {
     if (loading || downloading || error || !filteredRows.length) return;
     setDownloading(true); setExportError('');
@@ -88,9 +93,9 @@ export default function TotalData({ onClose }) {
     {error && <p role="alert" className="total-data-error">{error}</p>}
     {exportError && <p role="alert" className="total-data-error">{exportError}</p>}
     <div className="total-data-table" aria-busy={loading}>
-      <table><thead><tr><th>Operator Name</th><th>Dist Manager Name</th><th>New</th><th>Mandatory Free</th><th>Biometric</th><th>Demography</th><th>Total Data (EOD)</th><th>Total Collection (₹)</th></tr></thead>
-        <tbody>{loading ? <tr><td colSpan="8">Loading…</td></tr> : filteredRows.length ? filteredRows.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.manager}</td><td>{display(row.newCount)}</td><td>{display(row.mandatoryFree)}</td><td>{display(row.biometric)}</td><td>{display(row.demography)}</td><td>{display(row.total)}</td><td>{display(row.collection)}</td></tr>) : <tr><td colSpan="8">{error ? 'Report unavailable.' : 'No operators match the selected filters.'}</td></tr>}</tbody>
-        {!loading && !error && filteredRows.length > 0 && <tfoot><tr><th colSpan="2">Grand Total</th><td>{display(totals.newCount)}</td><td>{display(totals.mandatoryFree)}</td><td>{display(totals.biometric)}</td><td>{display(totals.demography)}</td><td>{display(totals.total)}</td><td>{display(totals.collection)}</td></tr></tfoot>}
+      <table><thead><tr><th>Operator Name</th><th>Dist Manager Name</th><th>New</th><th>Mandatory Free</th><th>Biometric</th><th>Demography</th><th>Total Data (EOD)</th><th>Total Collection (₹)</th><th title="Leave/holiday dates">Leaves</th><th title="Days with an active software issue">S/W Issue</th><th title="Dates with Auto Lock disabled">Zero Data</th></tr></thead>
+        <tbody>{loading ? <tr><td colSpan="11">Loading…</td></tr> : filteredRows.length ? filteredRows.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.manager}</td><td>{display(row.newCount)}</td><td>{display(row.mandatoryFree)}</td><td>{display(row.biometric)}</td><td>{display(row.demography)}</td><td>{display(row.total)}</td><td>{display(row.collection)}</td><td>{display(row.leaves)}</td><td>{display(row.softwareIssueDays)}</td><td>{display(row.zeroData)}</td></tr>) : <tr><td colSpan="11">{error ? 'Report unavailable.' : 'No operators match the selected filters.'}</td></tr>}</tbody>
+        {!loading && !error && filteredRows.length > 0 && <tfoot><tr><th colSpan="2">Grand Total</th><td>{display(totals.newCount)}</td><td>{display(totals.mandatoryFree)}</td><td>{display(totals.biometric)}</td><td>{display(totals.demography)}</td><td>{display(totals.total)}</td><td>{display(totals.collection)}</td><td>{display(totals.leaves)}</td><td>{display(totals.softwareIssueDays)}</td><td>{display(totals.zeroData)}</td></tr></tfoot>}
       </table>
     </div>
   </section>;

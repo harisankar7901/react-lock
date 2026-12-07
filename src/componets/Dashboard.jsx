@@ -1748,6 +1748,18 @@ const Dashboard = () => {
       {isMisAdmin && (
         <section className="mis-reports" aria-labelledby="mis-reports-title">
           <h2 id="mis-reports-title">MIS-REPORTS</h2>
+          <details style={{marginBottom:16}}>
+            <summary style={{cursor:'pointer',fontWeight:600}}>Lock / Unlock Devices</summary>
+            <div style={{maxHeight:'60vh',overflow:'auto',marginTop:12}}>
+              <table style={{width:'100%'}}><thead><tr><th>Operator</th><th>Operator ID</th><th>Laptop</th><th>Action</th></tr></thead>
+                <tbody>{devices.filter(device=>device.isActive!==false).map(device=><tr key={device._id}>
+                  <td>{device.operatorName || '-'}</td><td>{device.operatorId || '-'}</td><td>{device.laptopName}</td>
+                  <td><button type="button" disabled={updatingId===device._id || (Boolean(device.misAdminLockOwner) && device.misAdminLockOwner!==String(loggedInUser.email||'').trim().toLowerCase())}
+                    title={device.misAdminLockOwner ? 'Locked by ' + device.misAdminLockOwner : ''} onClick={()=>handleToggle(device)}>{device.lock ? 'Unlock' : 'Lock'}</button></td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+          </details>
           <div className="mis-report-grid">
             <button type="button" onClick={openLaptopSerialNumberList}>All Laptop Serial Numbers</button>
             <button type="button" onClick={loadTodayUsbDevices}>Show Connected Devices</button>
@@ -1921,9 +1933,9 @@ const Dashboard = () => {
                         <button
                           className={`toggle ${device.lock === true ? "active" : ""
                             }`}
-                          disabled={updatingId === device._id || device.isActive === false}
+                          disabled={updatingId === device._id || device.isActive === false || (Boolean(device.misAdminLockOwner) && !(role === 'misAdmin' && String(loggedInUser.email || '').trim().toLowerCase() === device.misAdminLockOwner))}
                           onClick={() => handleToggle(device)}
-                          title={device.lock ? "Unlock device" : "Lock device"}
+                          title={device.misAdminLockOwner ? 'Locked by MIS Admin: ' + device.misAdminLockOwner : device.lock ? 'Unlock device' : 'Lock device'}
                         >
                           <span></span>
                         </button>
