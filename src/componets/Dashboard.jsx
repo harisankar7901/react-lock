@@ -1989,7 +1989,7 @@ const Dashboard = () => {
                         </button>
 */}
 
-                        {role === "superAdmin" && (
+                        {(role === "superAdmin" || isDistrictCoordinator) && (
                           <button
                             onClick={() => openKeyModal(device, "uninstall")}
                             disabled={device.isActive === false}
