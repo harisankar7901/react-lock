@@ -1,12 +1,12 @@
 import ExcelJS from 'exceljs';
-const fields = ['newCount', 'mandatoryFree', 'biometric', 'demography', 'total', 'collection', 'leaves', 'softwareIssueDays', 'zeroData'];
+const fields = ['newCount', 'mandatoryFree', 'biometric', 'demography', 'total', 'eodTotal', 'eodCount', 'collection', 'leaves', 'softwareIssueDays', 'zeroData'];
 export async function createOperatorTotalDataWorkbook(rows, range, manager = '', search = '') {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Operator Total Data', { views: [{ state: 'frozen', ySplit: 4 }] });
-  sheet.addRow(['Operator Total Data']); sheet.mergeCells('A1:K1');
-  sheet.addRow(['Report dates: ' + range.fromDate + ' to ' + range.toDate + ' (IST)']); sheet.mergeCells('A2:K2');
-  sheet.addRow(['District Manager: ' + (manager || 'All') + ' | Operator search: ' + (search || 'All')]); sheet.mergeCells('A3:K3');
-  sheet.addRow(['Operator Name', 'Dist Manager Name', 'New', 'Mandatory Free', 'Biometric', 'Demography', 'Total Data (EOD)', 'Total Collection (INR)', 'Leaves', 'S/W Issue', 'Zero Data']);
+  sheet.addRow(['Operator Total Data']); sheet.mergeCells('A1:M1');
+  sheet.addRow(['Report dates: ' + range.fromDate + ' to ' + range.toDate + ' (IST)']); sheet.mergeCells('A2:M2');
+  sheet.addRow(['District Manager: ' + (manager || 'All') + ' | Operator search: ' + (search || 'All')]); sheet.mergeCells('A3:M3');
+  sheet.addRow(['Operator Name', 'Dist Manager Name', 'New', 'Mandatory Free', 'Biometric', 'Demography', 'Total Data (EOD)', 'EOD TOTAL', 'EOD Count', 'Total Collection (INR)', 'Leaves', 'S/W Issue', 'Zero Data']);
   const totals = fields.map(() => 0);
   for (const row of rows) {
     const values = fields.map((field, index) => {
@@ -16,8 +16,8 @@ export async function createOperatorTotalDataWorkbook(rows, range, manager = '',
     sheet.addRow([String(row.name || ''), String(row.manager || ''), ...values]);
   }
   sheet.addRow(['Grand Total', '', ...totals]); sheet.mergeCells('A' + sheet.rowCount + ':B' + sheet.rowCount);
-  sheet.columns.forEach((column, index) => { column.width = [32, 32, 12, 18, 16, 16, 20, 24, 12, 14, 14][index]; });
-  for (let index = 3; index <= 11; index++) sheet.getColumn(index).numFmt = index === 8 ? '#,##0.00' : '#,##0';
+  sheet.columns.forEach((column, index) => { column.width = [32, 32, 12, 18, 16, 16, 20, 16, 12, 24, 12, 14, 14][index]; });
+  for (let index = 3; index <= 13; index++) sheet.getColumn(index).numFmt = index === 10 ? '#,##0.00' : '#,##0';
   for (const index of [1, 4, sheet.rowCount]) {
     const row = sheet.getRow(index); row.height = 30;
     row.font = { bold: true, color: { argb: index === 4 ? 'FFFFFFFF' : 'FF183653' } };
@@ -26,7 +26,7 @@ export async function createOperatorTotalDataWorkbook(rows, range, manager = '',
       cell.alignment = { vertical: 'middle', wrapText: true };
     });
   }
-  sheet.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + rows.length, column: 11 } };
+  sheet.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + rows.length, column: 13 } };
   return workbook.xlsx.writeBuffer();
 }
 export async function downloadOperatorTotalData(rows, range, manager, search) {
