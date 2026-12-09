@@ -35,7 +35,7 @@ export default function TotalData({ onClose }) {
       for (const device of devices.data?.data || []) {
         const id = String(device.operatorId || '').trim();
         if (!id || device.isActive === false || device.replacedByDeviceId || operators.has(id)) continue;
-        operators.set(id, { leaves: leaves.get(id)?.size || 0, softwareIssueDays: issues.get(id)?.size || 0, zeroData: zero.get(id)?.size || 0, id, name: device.operatorName || id, manager: device.distCoordinatorName || '—', newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, eodTotal: 0, eodCount: eodCounts.get(id) || 0, collection: 0 });
+        operators.set(id, { leaves: leaves.get(id)?.size || 0, softwareIssueDays: issues.get(id)?.size || 0, zeroData: zero.get(id)?.size || 0, id, name: device.operatorName || id, manager: device.distCoordinatorName || '—', newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, eodCount: eodCounts.get(id) || 0, collection: 0 });
       }
       for (const record of summary.data?.data || []) {
         const row = operators.get(String(record.operatorId || '').trim());
@@ -45,7 +45,6 @@ export default function TotalData({ onClose }) {
         row.biometric += number(record.biometric);
         row.demography += number(record.demography);
         row.total += number(record.totalData);
-        row.eodTotal += number(record.totalData);
         row.collection += number(record.totalAmountCharged);
       }
       setRows([...operators.values()].sort((a, b) => a.manager.localeCompare(b.manager) || a.name.localeCompare(b.name)));
@@ -64,7 +63,7 @@ export default function TotalData({ onClose }) {
     const term = operatorSearch.trim().toLowerCase();
     return rows.filter(row => (!manager || row.manager === manager) && (!term || row.name.toLowerCase().includes(term) || row.id.toLowerCase().includes(term)));
   }, [rows, manager, operatorSearch]);
-  const totals = useMemo(() => filteredRows.reduce((sum, row) => ({ leaves: sum.leaves + row.leaves, softwareIssueDays: sum.softwareIssueDays + row.softwareIssueDays, zeroData: sum.zeroData + row.zeroData, newCount: sum.newCount + row.newCount, mandatoryFree: sum.mandatoryFree + row.mandatoryFree, biometric: sum.biometric + row.biometric, demography: sum.demography + row.demography, total: sum.total + row.total, eodTotal: sum.eodTotal + row.eodTotal, eodCount: sum.eodCount + row.eodCount, collection: sum.collection + row.collection }), { leaves: 0, softwareIssueDays: 0, zeroData: 0, newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, eodTotal: 0, eodCount: 0, collection: 0 }), [filteredRows]);
+  const totals = useMemo(() => filteredRows.reduce((sum, row) => ({ leaves: sum.leaves + row.leaves, softwareIssueDays: sum.softwareIssueDays + row.softwareIssueDays, zeroData: sum.zeroData + row.zeroData, newCount: sum.newCount + row.newCount, mandatoryFree: sum.mandatoryFree + row.mandatoryFree, biometric: sum.biometric + row.biometric, demography: sum.demography + row.demography, total: sum.total + row.total, eodCount: sum.eodCount + row.eodCount, collection: sum.collection + row.collection }), { leaves: 0, softwareIssueDays: 0, zeroData: 0, newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, eodCount: 0, collection: 0 }), [filteredRows]);
   const downloadExcel = async () => {
     if (loading || downloading || error || !filteredRows.length) return;
     setDownloading(true); setExportError('');
@@ -96,9 +95,9 @@ export default function TotalData({ onClose }) {
     {error && <p role="alert" className="total-data-error">{error}</p>}
     {exportError && <p role="alert" className="total-data-error">{exportError}</p>}
     <div className="total-data-table" aria-busy={loading}>
-      <table><thead><tr><th>Operator Name</th><th>Dist Manager Name</th><th>New</th><th>Mandatory Free</th><th>Biometric</th><th>Demography</th><th>Total Data (EOD)</th><th>EOD TOTAL</th><th>EOD Count</th><th>Total Collection (₹)</th><th title="Leave/holiday dates">Leaves</th><th title="Days with an active software issue">S/W Issue</th><th title="Dates with Auto Lock disabled">Zero Data</th></tr></thead>
-        <tbody>{loading ? <tr><td colSpan="13">Loading…</td></tr> : filteredRows.length ? filteredRows.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.manager}</td><td>{display(row.newCount)}</td><td>{display(row.mandatoryFree)}</td><td>{display(row.biometric)}</td><td>{display(row.demography)}</td><td>{display(row.total)}</td><td>{display(row.eodTotal)}</td><td>{display(row.eodCount)}</td><td>{display(row.collection)}</td><td>{display(row.leaves)}</td><td>{display(row.softwareIssueDays)}</td><td>{display(row.zeroData)}</td></tr>) : <tr><td colSpan="13">{error ? 'Report unavailable.' : 'No operators match the selected filters.'}</td></tr>}</tbody>
-        {!loading && !error && filteredRows.length > 0 && <tfoot><tr><th colSpan="2">Grand Total</th><td>{display(totals.newCount)}</td><td>{display(totals.mandatoryFree)}</td><td>{display(totals.biometric)}</td><td>{display(totals.demography)}</td><td>{display(totals.total)}</td><td>{display(totals.eodTotal)}</td><td>{display(totals.eodCount)}</td><td>{display(totals.collection)}</td><td>{display(totals.leaves)}</td><td>{display(totals.softwareIssueDays)}</td><td>{display(totals.zeroData)}</td></tr></tfoot>}
+      <table><thead><tr><th>Operator Name</th><th>Dist Manager Name</th><th>New</th><th>Mandatory Free</th><th>Biometric</th><th>Demography</th><th>Total Data (EOD)</th><th>EOD Count</th><th>Total Collection (₹)</th><th title="Leave/holiday dates">Leaves</th><th title="Days with an active software issue">S/W Issue</th><th title="Dates with Auto Lock disabled">Zero Data</th></tr></thead>
+        <tbody>{loading ? <tr><td colSpan="12">Loading…</td></tr> : filteredRows.length ? filteredRows.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.manager}</td><td>{display(row.newCount)}</td><td>{display(row.mandatoryFree)}</td><td>{display(row.biometric)}</td><td>{display(row.demography)}</td><td>{display(row.total)}</td><td>{display(row.eodCount)}</td><td>{display(row.collection)}</td><td>{display(row.leaves)}</td><td>{display(row.softwareIssueDays)}</td><td>{display(row.zeroData)}</td></tr>) : <tr><td colSpan="12">{error ? 'Report unavailable.' : 'No operators match the selected filters.'}</td></tr>}</tbody>
+        {!loading && !error && filteredRows.length > 0 && <tfoot><tr><th colSpan="2">Grand Total</th><td>{display(totals.newCount)}</td><td>{display(totals.mandatoryFree)}</td><td>{display(totals.biometric)}</td><td>{display(totals.demography)}</td><td>{display(totals.total)}</td><td>{display(totals.eodCount)}</td><td>{display(totals.collection)}</td><td>{display(totals.leaves)}</td><td>{display(totals.softwareIssueDays)}</td><td>{display(totals.zeroData)}</td></tr></tfoot>}
       </table>
     </div>
   </section>;
