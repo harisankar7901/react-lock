@@ -43,6 +43,7 @@ const Dashboard = () => {
   const [uploadReportDevice,setUploadReportDevice]=useState(null);
   const [showWeeklyMismatch,setShowWeeklyMismatch]=useState(false);
   const [showConfigureSettings,setShowConfigureSettings]=useState(false);
+  const [downloadingDatabaseBackup, setDownloadingDatabaseBackup] = useState(false);
   const [devices, setDevices] = useState([]);
   const [maxDeviceAllowed, setMaxDeviceAllowed] = useState(MAX_DEVICE_ALLOWED);
   const [search, setSearch] = useState("");
@@ -438,6 +439,29 @@ const Dashboard = () => {
   const openPerformanceDashboard = () => {
     setShowDropdown(false);
     setShowPerformanceDashboard(true);
+  };
+  const downloadDatabaseBackup = async () => {
+    if (downloadingDatabaseBackup) return;
+    setDownloadingDatabaseBackup(true);
+    try {
+      const response = await api.get('devices/database-backup', { responseType: 'blob' });
+      const disposition = response.headers?.['content-disposition'] || '';
+      const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] || `database-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.archive.gz`;
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      alert(error.response?.status === 503
+        ? 'Database backup is unavailable. Check MongoDB Database Tools on the server.'
+        : 'Unable to download the database backup. Please try again.');
+    } finally {
+      setDownloadingDatabaseBackup(false);
+    }
   };
 
   const openLaptopSerialNumberList = () => {
@@ -1548,6 +1572,7 @@ const Dashboard = () => {
               </button>
               <button onClick={()=>{setShowDropdown(false);setShowTotalData(true);}} style={{width:'100%',padding:'10px 14px',textAlign:'left',background:'none',border:'none',borderBottom:'1px solid #eee',cursor:'pointer'}}>Operator Total Data</button>
               {role === "superAdmin" && <button onClick={()=>{setShowDropdown(false);setShowConfigureSettings(true);}} style={{width:'100%',padding:'10px 14px',textAlign:'left',background:'none',border:'none',borderBottom:'1px solid #eee',cursor:'pointer'}}>⚙️ Configure Settings</button>}
+              {role === 'superAdmin' && <button type="button" onClick={()=>{setShowDropdown(false);downloadDatabaseBackup();}} disabled={downloadingDatabaseBackup} style={{width:'100%',padding:'10px 14px',textAlign:'left',background:'none',border:'none',borderBottom:'1px solid #eee',cursor:downloadingDatabaseBackup?'wait':'pointer'}}>{downloadingDatabaseBackup?'Preparing Database Backup...':'⬇️ Download Database Backup'}</button>}
               {(role === 'admin' || isTopAdmin || isDistrictCoordinator) && <button onClick={()=>{setShowDropdown(false);setShowWeeklyMismatch(true);}} style={{width:'100%',padding:'10px 14px',textAlign:'left',background:'none',border:'none',borderBottom:'1px solid #eee',cursor:'pointer'}}>Weekly Mismatch Records</button>}
               {isTopAdmin && (
                 <button

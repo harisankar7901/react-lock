@@ -1,12 +1,12 @@
 import ExcelJS from 'exceljs';
-const fields = ['newCount', 'mandatoryFree', 'biometric', 'demography', 'total', 'eodCount', 'collection', 'leaves', 'softwareIssueDays', 'zeroData'];
+const fields = ['newCount', 'mandatoryFree', 'biometric', 'demography', 'total', 'collection', 'leaves', 'softwareIssueDays', 'zeroData', 'eodCount'];
 export async function createOperatorTotalDataWorkbook(rows, range, manager = '', search = '') {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Operator Total Data', { views: [{ state: 'frozen', ySplit: 4 }] });
   sheet.addRow(['Operator Total Data']); sheet.mergeCells('A1:L1');
   sheet.addRow(['Report dates: ' + range.fromDate + ' to ' + range.toDate + ' (IST)']); sheet.mergeCells('A2:L2');
   sheet.addRow(['District Manager: ' + (manager || 'All') + ' | Operator search: ' + (search || 'All')]); sheet.mergeCells('A3:L3');
-  sheet.addRow(['Operator Name', 'Dist Manager Name', 'New', 'Mandatory Free', 'Biometric', 'Demography', 'Total Data (EOD)', 'EOD Count', 'Total Collection (INR)', 'Leaves', 'S/W Issue', 'Zero Data']);
+  sheet.addRow(['Operator Name', 'Dist Manager Name', 'New', 'Mandatory Free', 'Biometric', 'Demography', 'Total Data (EOD)', 'Total Collection (INR)', 'Leaves', 'S/W Issue', 'Zero Data', 'Working Days']);
   const totals = fields.map(() => 0);
   for (const row of rows) {
     const values = fields.map((field, index) => {
@@ -16,7 +16,7 @@ export async function createOperatorTotalDataWorkbook(rows, range, manager = '',
     sheet.addRow([String(row.name || ''), String(row.manager || ''), ...values]);
   }
   sheet.addRow(['Grand Total', '', ...totals]); sheet.mergeCells('A' + sheet.rowCount + ':B' + sheet.rowCount);
-  sheet.columns.forEach((column, index) => { column.width = [32, 32, 12, 18, 16, 16, 20, 12, 24, 12, 14, 14][index]; });
+  sheet.columns.forEach((column, index) => { column.width = [32, 32, 12, 18, 16, 16, 20, 24, 12, 14, 14, 12][index]; });
   for (let index = 3; index <= 12; index++) sheet.getColumn(index).numFmt = index === 9 ? '#,##0.00' : '#,##0';
   for (const index of [1, 4, sheet.rowCount]) {
     const row = sheet.getRow(index); row.height = 30;
