@@ -1,3 +1,4 @@
+import { withDeletedLabel } from './deletedOperators.js';
 import { useEffect, useRef, useState } from 'react';
 import api from '../api/api.js';
 import SelectedOperatorActions from './SelectedOperatorActions.jsx';
@@ -28,7 +29,7 @@ export default function MissingMisReports({ canManage = false, role }) {
         setManager(''); setOpen(true); setDate(requestedDate); setToDate(requestedTo); setExportError(''); setBusy(true); setResult(null); setError(''); setSelectedOperatorIds([]);
         try {
             const response = await api.get('devices/reports/missing-enrolment-records', { params: { fromDate: requestedDate, toDate: requestedTo }, signal: request.signal });
-            if (!request.signal.aborted) setResult(response.data);
+            if (!request.signal.aborted) setResult({ ...response.data, data: withDeletedLabel(response.data.data || []) });
         } catch (err) {
             if (!request.signal.aborted) setError(err.response?.data?.message || 'Unable to load missing MIS reports.');
         } finally { if (!request.signal.aborted) setBusy(false); }

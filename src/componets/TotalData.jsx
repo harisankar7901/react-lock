@@ -1,4 +1,5 @@
 import {performanceHolidayDays, zeroDataDays} from './performanceHolidays.js';
+import { withDeletedLabel } from './deletedOperators.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import api from '../api/api.js';
 import './TotalData.css';
@@ -21,7 +22,7 @@ export default function TotalData({ onClose }) {
     const controller = new AbortController();
     setLoading(true); setError(''); setRows([]);
     Promise.all([
-      api.get('devices', { params: { reportView: true }, signal: controller.signal }),
+      api.get('devices', { params: { reportView: true, fromDate: query.fromDate }, signal: controller.signal }),
       api.get('devices/reports/zip-enrolment-summary', { params: query, signal: controller.signal }),
       api.get('devices/reports/eod-upload-counts', { params: query, signal: controller.signal }),
       api.get('devices/reports/performance-holidays', { params: query, signal: controller.signal })
@@ -32,7 +33,7 @@ export default function TotalData({ onClose }) {
       const zero = zeroDataDays(absence.data?.zeroData || [], query.fromDate, query.toDate);
       const eodCounts = new Map((uploadCounts.data?.data || []).map(row => [String(row.operatorId || '').trim(), number(row.eodCount)]));
       const operators = new Map();
-      for (const device of devices.data?.data || []) {
+      for (const device of withDeletedLabel(devices.data?.data || [])) {
         const id = String(device.operatorId || '').trim();
         if (!id || device.isActive === false || device.replacedByDeviceId || operators.has(id)) continue;
         operators.set(id, { leaves: leaves.get(id)?.size || 0, softwareIssueDays: issues.get(id)?.size || 0, zeroData: zero.get(id)?.size || 0, id, name: device.operatorName || id, manager: device.distCoordinatorName || '—', newCount: 0, mandatoryFree: 0, biometric: 0, demography: 0, total: 0, eodCount: eodCounts.get(id) || 0, collection: 0 });

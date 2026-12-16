@@ -1,5 +1,6 @@
 import TotalData from './TotalData.jsx';
 import { performanceHolidayDays, withoutHolidayReports, zeroDataDays } from "./performanceHolidays.js";
+import { deletedDayRanges, withDeletedLabel } from "./deletedOperators.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import api from "../api/api.js";
 import "./PerformanceDashboard.css";
@@ -173,7 +174,7 @@ export default function PerformanceDashboard({ onClose, onLogout, reportType = "
     setKpiError("");
 
     Promise.all([
-      api.get("devices", { params: { reportView: true }, signal: controller.signal }),
+      api.get("devices", { params: { reportView: true, fromDate }, signal: controller.signal }),
       api.get("devices/reports/zip-enrolment-summary", {
         params: { fromDate, toDate },
         signal: controller.signal,
@@ -186,7 +187,7 @@ export default function PerformanceDashboard({ onClose, onLogout, reportType = "
       api.get("devices/reports/performance-holidays", { params: { fromDate, toDate }, signal: controller.signal }),
     ]).then(([devicesResponse, summaryResponse, offMisResponse, managersResponse, holidaysResponse]) => {
       if (controller.signal.aborted) return;
-      const devices = (devicesResponse.data?.data || []).filter(device => device.isActive !== false);
+      const devices = withDeletedLabel(devicesResponse.data?.data || []).filter(device => device.isActive !== false);
       const summaryRecords = summaryResponse.data?.data || [];
       const offMisRecords = offMisResponse.data?.data || [];
       const activeManagers = managersResponse.data?.data || [];
@@ -207,7 +208,7 @@ export default function PerformanceDashboard({ onClose, onLogout, reportType = "
       const softwareDays=performanceHolidayDays(holidaysResponse.data?.softwareIssues||[],fromDate,toDate,true);
       const zeroDays = zeroDataDays(holidaysResponse.data?.zeroData || [], fromDate, toDate);
       const leaveDays = performanceHolidayDays(holidaysResponse.data?.leaves || [], fromDate, toDate, true);
-      const holidays = performanceHolidayDays(holidaysResponse.data?.data || [], fromDate, toDate);
+      const holidays = performanceHolidayDays([...(holidaysResponse.data?.data || []), ...deletedDayRanges(devices, toDate)], fromDate, toDate);
       const eligibleOff = operatorDayCounts(withoutHolidayReports(offMisRecords, 'reportDate', holidays), 'reportDate');
       const eligibleEod = operatorDayCounts(withoutHolidayReports(summaryRecords, 'date', holidays), 'date');
       const expectedOperatorDays = [...operatorIds].reduce((sum, id) => sum + Math.max(0, selectedDayCount - (holidays.get(id)?.size || 0)), 0);

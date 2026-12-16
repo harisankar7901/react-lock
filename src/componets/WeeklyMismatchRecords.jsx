@@ -1,5 +1,6 @@
 import './WeeklyMismatchRecords.css';
 import MissingWeeklyReports from './MissingWeeklyReports.jsx';
+import { withDeletedLabel } from './deletedOperators.js';
 import React,{useEffect,useState} from 'react';
 import api from '../api/api.js';
 import {currentMonthlyWeek} from './currentMonthlyWeek.js';
@@ -8,7 +9,7 @@ export default function WeeklyMismatchRecords({onClose}){
  const [showMissingWeekly,setShowMissingWeekly]=useState(false);
  const [range,setRange]=useState(()=>({...currentMonthlyWeek(),weekOnly:true})),[fromDate,setFromDate]=useState(()=>currentMonthlyWeek().fromDate),[toDate,setToDate]=useState(()=>currentMonthlyWeek().toDate),[rows,setRows]=useState([]),[busy,setBusy]=useState(true),[error,setError]=useState('');
  useEffect(()=>{const c=new AbortController();setBusy(true);setError('');setRows([]);
- api.get('devices/reports/weekly-mismatches',{params:{summary:true,...range},signal:c.signal}).then(({data})=>{if(!c.signal.aborted)setRows(data.rows||[]);}).catch(e=>{if(!c.signal.aborted)setError(e.response?.data?.message||'Unable to load mismatches.');}).finally(()=>{if(!c.signal.aborted)setBusy(false);});return()=>c.abort();},[range]);
+ api.get('devices/reports/weekly-mismatches',{params:{summary:true,...range},signal:c.signal}).then(({data})=>{if(!c.signal.aborted)setRows(withDeletedLabel(data.rows||[]));}).catch(e=>{if(!c.signal.aborted)setError(e.response?.data?.message||'Unable to load mismatches.');}).finally(()=>{if(!c.signal.aborted)setBusy(false);});return()=>c.abort();},[range]);
  const month=fromDate.slice(0,7);
  const lastDay=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate();
  const weekOptions=[1,8,15,22,29].filter(day=>day<=lastDay);

@@ -11,6 +11,7 @@ import './MisReports.css';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import api from '../api/api.js';
 import ZipEnrolmentReports from './ZipEnrolmentReports.jsx';
+import { withDeletedLabel } from './deletedOperators.js';
 import SelectedOperatorActions from './SelectedOperatorActions.jsx';
 import PerformanceDashboard from './PerformanceDashboard.jsx';
 import { useNavigate } from "react-router-dom";
@@ -700,7 +701,7 @@ const Dashboard = () => {
       const response = await api.get("devices/auto-lock-management", { params: reportMode ? { fromDate:reportDate||todayIST,toDate:toDate||reportDate||todayIST,excludeSundays:true } : (reportDate ? {reportDate} : {}) });
       const loadedDate=response.data?.fromDate||response.data?.reportDate||reportDate;
       const loadedTo=response.data?.toDate||loadedDate;
-      const candidates=(response.data?.data||[]).filter(item=>!item.isHoliday).map(item=>({...item,reportDate:item.reportDate||loadedDate}));
+      const candidates=withDeletedLabel(response.data?.data||[]).filter(item=>!item.isHoliday).map(item=>({...item,reportDate:item.reportDate||loadedDate}));
       setAutoLockCandidates(candidates);
       setAutoLockReportDate(loadedDate);setAutoLockToDate(loadedTo);
       setAutoLockLoadedDate(loadedDate);setAutoLockLoadedToDate(loadedTo);
@@ -1126,7 +1127,7 @@ const Dashboard = () => {
 
   const handleDeleteDevice = async (device) => {
     const deviceName = device.laptopName || device.deviceId || "this device";
-    if (!window.confirm(`Delete ${deviceName}? This removes it from the device list.`)) {
+    if (!window.confirm(`Delete ${deviceName}? This removes it from the device list. Its reports up to today stay available.`)) {
       return;
     }
 
