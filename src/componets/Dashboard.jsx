@@ -1522,7 +1522,7 @@ const Dashboard = () => {
             </div>
 
             {role === "superAdmin" && (
-              <button onClick={openUserList} id="userListId" type="button" style={{ padding: "10px 14px", display:'none' }}>
+              <button onClick={openUserList} id="userListId" type="button" style={{ padding: "10px 14px"}}>
                 👥 User List
               </button>
             )}
