@@ -10,6 +10,7 @@ import UninstallList from './UninstallList.jsx';
 import './MisReports.css';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import api from '../api/api.js';
+import { logoutEverywhere } from '../api/logout.js';
 import ZipEnrolmentReports from './ZipEnrolmentReports.jsx';
 import { withDeletedLabel } from './deletedOperators.js';
 import SelectedOperatorActions from './SelectedOperatorActions.jsx';
@@ -1067,9 +1068,8 @@ const Dashboard = () => {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+  const handleLogout = async () => {
+    await logoutEverywhere();
 
     if (api.defaults?.headers?.common?.Authorization) {
       delete api.defaults.headers.common.Authorization;
